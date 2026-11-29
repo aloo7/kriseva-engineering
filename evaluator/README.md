@@ -1,6 +1,6 @@
 # KRISEVA Evaluator: an evidence-first tender evaluation workbench
 
-A case study of a private codebase. No product code is reproduced here: every snippet is a minimal re-implementation written for this page, and each one runs in this repository's CI against PostgreSQL 16 ([`tests/`](../tests)).
+A case study of a private codebase. No product code is reproduced here: every snippet is a minimal re-implementation written for this page, and each one runs in this repository's CI, the SQL against PostgreSQL 16 ([`tests/`](../tests)).
 
 ## The problem
 
