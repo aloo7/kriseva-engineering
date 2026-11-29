@@ -29,7 +29,7 @@ python scripts/check_mermaid.py                                        # needs @
 
 ## How these were written
 
-The Evaluator was built by me and one teammate; TAS mostly by me; both with Claude Code and Codex working from written specifications. These case studies were drafted with a coding agent that read both codebases, ran their test suites and probed their guarantees on a scratch database. Every snippet was written for this repository, and every number about the private code was measured on 2026-11-29 and says how.
+The Evaluator was built by a team of three, with one teammate and me writing the code; TAS mostly by me; both with Claude Code and Codex working from written specifications. These case studies were drafted with a coding agent that read both codebases, ran their test suites and probed their guarantees on a scratch database. Every snippet was written for this repository, and every number about the private code was measured on 2026-11-29 and says how.
 
 Ayush Tiwary · [GitHub](https://github.com/aloo7) · [LinkedIn](https://www.linkedin.com/in/ayushtiwary7/) · [kriseva.in](https://kriseva.in)
 

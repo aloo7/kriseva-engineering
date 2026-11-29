@@ -107,31 +107,26 @@ Full versions: [`snippets/tas/download_truth.py`](../snippets/tas/download_truth
 
 ## Honest failure states
 
-Every tender ends in a named state that says what happened, and only fully verified documents reach extraction.
+Every tender ends with two named labels, one for acquisition and one for extraction, that say what happened, and only verified documents reach extraction. The names below are the ones the code writes.
 
 ```mermaid
 stateDiagram-v2
-  [*] --> Discovered: search hit, scored, shortlisted
-  Discovered --> fetch_failed: page fetch or parse error
-  Discovered --> PageParsed
-  PageParsed --> main_bid_download_failed: main bid not verified
-  PageParsed --> MainBidVerified
-  MainBidVerified --> READY_FOR_EXTRACTION: every linked document verified
-  MainBidVerified --> partial_bundle_ready: some verified, or auth-blocked
-  READY_FOR_EXTRACTION --> Readiness
-  partial_bundle_ready --> Readiness: the main bid alone is enough to try
-  Readiness --> extraction_blocked: readiness BLOCKED
-  Readiness --> Extraction: READY, PARTIAL or OCR_REQUIRED
-  Extraction --> extraction_failed: exception
-  Extraction --> extraction_complete: brief written
-  fetch_failed --> [*]
-  main_bid_download_failed --> [*]
-  extraction_blocked --> [*]
-  extraction_failed --> [*]
+  [*] --> Shortlisted: search hit, scored, shortlisted
+  Shortlisted --> main_bid_download_failed: page fetch error, or main bid not verified
+  Shortlisted --> ready_for_extraction: main bid and every linked document verified
+  Shortlisted --> partial_bundle_ready: main bid verified, some linked documents missing or auth-blocked
+  main_bid_download_failed --> extraction_blocked_no_main_bid: extraction never starts
+  ready_for_extraction --> Pipeline
+  partial_bundle_ready --> Pipeline: the main bid alone is enough to try
+  Pipeline --> extraction_blocked_no_main_bid: readiness BLOCKED
+  Pipeline --> extraction_failed_actual: a stage failed or raised
+  Pipeline --> extraction_complete: brief written
+  extraction_blocked_no_main_bid --> [*]
+  extraction_failed_actual --> [*]
   extraction_complete --> [*]
 ```
 
-Below these sit nine per-document statuses (`ACQUIRED_VERIFIED`, `AUTH_REQUIRED`, `HTML_INTERSTITIAL`, `VALIDATION_FAILED` and others) and four readiness verdicts. A tender from the CAPTCHA portal stops at `inventory_only_captcha_blocked`.
+A tender whose linked documents are behind a login is also flagged `linked_doc_auth_required`, so an operator knows to upload them. Below these sit nine per-document statuses (`ACQUIRED_VERIFIED`, `AUTH_REQUIRED`, `HTML_INTERSTITIAL`, `VALIDATION_FAILED` and others) and four readiness verdicts. A tender from the CAPTCHA portal stops at `inventory_only_captcha_blocked`.
 
 ## Append-only history, and where it is only a convention
 
@@ -141,7 +136,7 @@ Below these sit nine per-document statuses (`ACQUIRED_VERIFIED`, `AUTH_REQUIRED`
 | `pipeline_runs` | append-only | the code path only inserts, and tests check that a rerun adds a row and a failure keeps earlier history; no trigger |
 | `tenders` | latest state, overwritten on purpose | design: history lives in `pipeline_runs`, the current state in `tenders` |
 
-The pattern worth reusing is the single source of DDL. The trigger SQL lives in one module; the migration installs it and the test fixture installs the very same statements on its in-memory database, so the tests prove the production rule rather than a copy of it:
+The pattern worth reusing is the single source of DDL. The trigger SQL lives in one module; the migration installs it and the test fixture installs the very same statements on its in-memory database, so the tests exercise the production rule rather than a copy of it:
 
 ```python
 APPEND_ONLY_TRIGGERS = (

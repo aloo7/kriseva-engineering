@@ -44,4 +44,7 @@ jobs:
           echo '{"args":["--no-sandbox"]}' > /tmp/puppeteer.json
           python3 scripts/check_mermaid.py --mmdc ./node_modules/.bin/mmdc --puppeteer /tmp/puppeteer.json
       - name: no em or en dashes
-        run: "! grep -rPI '[\\x{2013}\\x{2014}]' --exclude-dir=.git --exclude-dir=node_modules ."
+        run: |
+          set +e
+          LC_ALL=C.UTF-8 grep -rnPI '[\x{2013}\x{2014}]' --exclude-dir=.git --exclude-dir=node_modules .
+          test $? -eq 1   # 1 means no match; 0 (a dash) and 2 (grep error) both fail

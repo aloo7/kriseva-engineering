@@ -8,7 +8,7 @@ When a government buyer evaluates bids, a committee checks every bidder against 
 
 The Evaluator is decision support, not decision making. It extracts the criteria from the tender, finds the evidence for each (criterion, bidder) cell, proposes one of six verdicts, and sends uncertain cells to a person. It is designed never to rank bidders and never to reject one on its own; the review below shows where the first version fell short of that.
 
-Built in May 2026 by me and one teammate for a national AI hackathon (64 of the 93 commits on the main branch are mine), with Codex and Claude Code writing much of the code under our specifications and review.
+Built in May 2026 by a team of three for a national AI hackathon. One teammate and I wrote the code (64 of the 93 commits on the main branch are mine, the other 29 are my teammate's); the third member owned security and threat modelling and made no commits. Codex and Claude Code wrote much of the code under our specifications and review.
 
 ## Scope
 
@@ -136,7 +136,7 @@ In November 2026 I had a coding agent attack these guarantees on a real PostgreS
 
 ### The design after review
 
-[`snippets/evaluator/audit_log_v2.sql`](../snippets/evaluator/audit_log_v2.sql) closes each gap, and `tests/test_audit_log.py` proves it on PostgreSQL 16:
+[`snippets/evaluator/audit_log_v2.sql`](../snippets/evaluator/audit_log_v2.sql) closes each gap, and `tests/test_audit_log.py` tests each fix on PostgreSQL 16:
 
 | gap | fix | test |
 |---|---|---|
@@ -179,7 +179,7 @@ That exhaustive test caught a mistake in my first draft of the fix: it counted p
 
 | layer | approach |
 |---|---|
-| API | 77 tests through FastAPI's `TestClient`, with the database dependency overridden per test |
+| API | 77 tests, 62 of them through FastAPI's `TestClient` with the database dependency overridden per test |
 | Ingestion and analysis | module-level tests for the MIME router, the native parsers, the draft-tender checks and the cross-tender pattern views |
 | Database | in-memory SQLite with type shims (JSONB as JSON, UUID as text), schema from the ORM models |
 | External systems | language models, OCR, the vector store and Redis replaced with `monkeypatch`; tests that need a local model skip |
