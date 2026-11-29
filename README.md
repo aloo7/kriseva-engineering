@@ -8,7 +8,7 @@ Nothing here is product code. Every snippet is a minimal re-implementation writt
 
 | case study | what it is | the part worth reading |
 |---|---|---|
-| [KRISEVA Evaluator](evaluator/README.md) | Decision support for tender evaluation committees: FastAPI, PostgreSQL, Redis and Server-Sent Events, with a React and TypeScript client | An append-only, hash-chained audit log enforced in the database, the five gaps a review of my own design found, and a corrected design proven on PostgreSQL 16 |
+| [KRISEVA Evaluator](evaluator/README.md) | Decision support for tender evaluation committees: FastAPI, PostgreSQL, Redis and Server-Sent Events, with a React and TypeScript client | An append-only, hash-chained audit log enforced in the database, the five gaps a review of my own design found, and a corrected design tested on PostgreSQL 16 |
 | [TAS](tas/README.md) | A deterministic tender pipeline: session-backed acquisition from government portals, six deterministic stages, a rule-based BID / REVIEW / SKIP brief | A portal session that knows when it is stale, payloads judged by their own bytes, and named failure states for every tender |
 
 ## What I would do differently
