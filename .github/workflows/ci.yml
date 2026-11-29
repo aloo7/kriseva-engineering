@@ -1,0 +1,47 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  snippets:
+    name: every snippet runs (PostgreSQL 16)
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - run: pytest -q -rs
+
+  docs:
+    name: diagrams render, no dashes
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: render every Mermaid block with mermaid-cli
+        run: |
+          npm install --no-save @mermaid-js/mermaid-cli@11.4.2
+          echo '{"args":["--no-sandbox"]}' > /tmp/puppeteer.json
+          python3 scripts/check_mermaid.py --mmdc ./node_modules/.bin/mmdc --puppeteer /tmp/puppeteer.json
+      - name: no em or en dashes
+        run: "! grep -rPI '[\\x{2013}\\x{2014}]' --exclude-dir=.git --exclude-dir=node_modules ."
