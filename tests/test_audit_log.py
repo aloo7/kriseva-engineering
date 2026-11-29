@@ -81,6 +81,19 @@ def test_v1_refuses_update_and_delete(v1: str, statement: str) -> None:
             conn.execute(statement)
 
 
+def test_v1_gap_fields_outside_the_payload_are_not_hashed(v1: str) -> None:
+    with psycopg.connect(v1, autocommit=True) as conn:
+        _insert(conn, "committee_action", '{"final_verdict": "FAILED"}')
+        conn.execute("ALTER TABLE event_log DISABLE TRIGGER USER")
+        conn.execute("UPDATE event_log SET actor_id = 'someone-else', event_type = 'note' WHERE seq = 1")
+        conn.execute("ALTER TABLE event_log ENABLE TRIGGER USER")
+        payload, prev, this = conn.execute(
+            "SELECT payload::text, prev_hash, this_hash FROM event_log WHERE seq = 1"
+        ).fetchone()
+    # Even a verifier that recomputes every digest cannot see the change: the hash never covered it.
+    assert bytes(this) == hashlib.sha256(bytes(prev) + payload.encode()).digest()
+
+
 def test_v1_gap_truncate_is_allowed(v1: str) -> None:
     with psycopg.connect(v1, autocommit=True) as conn:
         _insert(conn, "committee_action", '{"action": "confirm"}')

@@ -6,7 +6,7 @@ A case study of a private codebase. No product code is reproduced here: every sn
 
 A small supplier to India's defence sector bids on government tenders published on two portals: a national government e-marketplace with a public search, and a defence e-procurement portal whose documents sit behind a CAPTCHA. Finding the right tenders, pulling every document in each bid bundle, and deciding quickly whether a tender is worth a response took days of manual work, and a missed corrigendum or an unread eligibility clause loses the bid.
 
-TAS (Tender Automation System) does the repetitive part and leaves the judgement to people. It discovers and scores tenders, acquires each document bundle through a real portal session, verifies every file, extracts a typed tender schema, and writes a rule-based approval brief that ends in BID, REVIEW or SKIP. Built from March to May 2026, mostly by me with Claude Code and Codex working from written specifications (104 of the 365 commits carry a Claude co-author line, which undercounts agent help because not every tool adds one).
+TAS (Tender Automation System), run as an internal pilot, does the repetitive part and leaves the judgement to people. It discovers and scores tenders, acquires each document bundle through a real portal session, verifies every file, extracts a typed tender schema, and writes a rule-based approval brief that ends in BID, REVIEW or SKIP. Built from March to May 2026, mostly by me with Claude Code and Codex working from written specifications (104 of the 365 commits carry a Claude co-author line, which undercounts agent help because not every tool adds one).
 
 ## Scope
 
@@ -14,7 +14,7 @@ Measured on 2026-11-29 at the main branch head of the private repository:
 
 | what | measured | how |
 |---|---|---|
-| Tests | 2,964 test functions; 3,275 cases collected after parametrisation | `pytest --collect-only`, and a count of `def test_` |
+| Tests | 2,964 test functions; 3,275 cases collected after parametrisation, of which `make verify` selects 3,236 (39 need live services or local models and are deselected by marker) | `pytest --collect-only`, and a count of `def test_` |
 | Clean-install run | 3,115 passed, 81 skipped, 40 failed or errored: 33 because a library the code imports is not declared, 4 because a PDF library's new major version changed text extraction, 3 environmental | `make verify` on a fresh environment, every failure traced |
 | HTTP API | 110 operations on 103 paths (FastAPI) | the generated OpenAPI schema |
 | Schema | 16 SQLAlchemy models, 13 Alembic migrations, SQLite as the working database | the models package and `alembic history` |

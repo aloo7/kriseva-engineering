@@ -19,7 +19,7 @@ Measured on 2026-11-29 at the main branch head of the private repository:
 | HTTP routes | 50 (48 under `/api`, plus `/` and `/health`), 3 of them Server-Sent Event streams | FastAPI `app.routes` at runtime, cross-checked against the route decorators and the OpenAPI schema |
 | Backend tests | 106 test functions, 116 cases after parametrisation: 113 pass, 3 skip (they need local models or a real tender file) | `pytest --collect-only`, then a full run |
 | Client tests | 37, all pass | `vitest run` |
-| Database | PostgreSQL 16, 12 tables plus the audit log, 5 Alembic migrations | `alembic upgrade head` on a scratch database |
+| Database | PostgreSQL 16, 12 tables (the audit log among them), 5 Alembic migrations | `alembic upgrade head` on a scratch database |
 
 ## Architecture
 
@@ -28,7 +28,7 @@ flowchart TB
   ui["React + TypeScript client"] -- "REST" --> api["FastAPI<br/>48 endpoints under /api"]
   ui -. "EventSource" .-> sse["3 SSE endpoints"]
   api -- "starts" --> workers["background workers"]
-  api --> pg[("PostgreSQL 16<br/>12 tables + event_log")]
+  api --> pg[("PostgreSQL 16<br/>12 tables, incl. event_log")]
   workers --> pg
   workers -- "PUBLISH per run" --> redis[("Redis pub/sub")]
   redis -- "SUBSCRIBE" --> sse
@@ -126,7 +126,7 @@ sequenceDiagram
 
 ### What an adversarial review of my own design found
 
-In November 2026 I had a coding agent attack these guarantees on a real PostgreSQL 16 instead of trusting the code, and checked its findings. Each gap below is pinned by a test in this repository that passes against the first design ([`tests/test_audit_log.py`](../tests/test_audit_log.py), the `test_v1_gap_*` tests):
+In November 2026 I had a coding agent attack these guarantees on a real PostgreSQL 16 instead of trusting the code, and checked its findings. Gaps 1 to 4 are each pinned by a `test_v1_gap_*` test in [`tests/test_audit_log.py`](../tests/test_audit_log.py) that passes against the first design; gap 5 is the reason that file exists:
 
 1. **Only the payload was hashed.** The event type, the actor and the timestamp could be changed without breaking the chain.
 2. **The verifier checked links, not digests.** It confirmed each `prev_hash` equalled the previous `this_hash` but never recomputed a hash. The table's owner can disable the triggers, rewrite a payload and enable them again, and the chain still "verifies".
@@ -171,7 +171,7 @@ flowchart TB
   quorum -- yes --> auto["VERIFIED or FAILED"]
 ```
 
-This is the rule after review. The shipped rule counted how many paths found anything and called two or more "agreement" without comparing the values, so two paths reporting different turnover figures produced VERIFIED with no human in the loop, and a single dissenting path produced FAILED, also with no human. In the demo build, the third path replayed a hand-checked answer key rather than calling a model, and the audit log recorded that honestly as `golden_fallback`. Both rules are in [`snippets/evaluator/converge.py`](../snippets/evaluator/converge.py), and [`tests/test_converge.py`](../tests/test_converge.py) pins the shipped rule's two failure modes and checks the corrected one over all 729 combinations of three paths, three values and three judgements: no automatic verdict when paths disagree, and no automatic verdict from fewer than two paths that actually judged the value.
+This is the rule after review. The shipped rule counted how many paths found anything and called two or more "agreement" without comparing the values, so two paths reporting different turnover figures produced VERIFIED with no human in the loop, and a single dissenting path produced FAILED, also with no human. In the demo build, the third path replayed a hand-checked answer key rather than calling a model, and wherever that key had an entry it decided the cell outright, overriding the other two paths; the audit log recorded those verdicts honestly as `golden_fallback`. The corrected rule exists here as a re-implementation; it was not shipped in the prototype. Both rules are in [`snippets/evaluator/converge.py`](../snippets/evaluator/converge.py), and [`tests/test_converge.py`](../tests/test_converge.py) pins the shipped rule's two failure modes and checks the corrected one over all 729 combinations of three paths, three values and three judgements: no automatic verdict when paths disagree, and no automatic verdict from fewer than two paths that actually judged the value.
 
 That exhaustive test caught a mistake in my first draft of the fix: it counted paths that found a value toward the quorum, so one path's "not met" plus another path's silent agreement on the value still produced an automatic FAILED. The quorum now counts only paths that made a judgement.
 
