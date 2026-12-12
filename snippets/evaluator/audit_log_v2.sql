@@ -9,7 +9,9 @@
 --   * TRUNCATE is refused as well as UPDATE and DELETE;
 --   * the application role may only INSERT and SELECT and does not own the
 --     table, so it cannot disable the triggers;
---   * verification recomputes every digest instead of only checking links.
+--   * verification recomputes every digest instead of only checking links;
+--   * the SECURITY DEFINER trigger pins search_path to pg_catalog, pg_temp and
+--     schema-qualifies every object it touches, and PUBLIC may not EXECUTE it.
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
@@ -56,21 +58,27 @@ CREATE TRIGGER event_log_no_truncate BEFORE TRUNCATE ON event_log
     FOR EACH STATEMENT EXECUTE FUNCTION event_log_reject_change();
 
 CREATE FUNCTION event_log_chain() RETURNS trigger
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
-    head event_log_head%ROWTYPE;
+    head public.event_log_head%ROWTYPE;
 BEGIN
     -- Row lock held until commit: the next writer waits here, then sees our hash.
-    SELECT * INTO head FROM event_log_head WHERE id = 1 FOR UPDATE;
+    SELECT * INTO head FROM public.event_log_head WHERE id = 1 FOR UPDATE;
     NEW.pos       := head.pos + 1;
-    NEW.ts        := date_trunc('microseconds', coalesce(NEW.ts, now()));
+    NEW.ts        := pg_catalog.date_trunc('microseconds', coalesce(NEW.ts, pg_catalog.now()));
     NEW.prev_hash := head.hash;
-    NEW.this_hash := digest(NEW.prev_hash
-                            || event_log_canonical(NEW.pos, NEW.ts, NEW.event_type, NEW.actor_id, NEW.payload),
-                            'sha256');
-    UPDATE event_log_head SET pos = NEW.pos, hash = NEW.this_hash WHERE id = 1;
+    -- Built-in sha256() gives the same bytes as pgcrypto's digest(x, 'sha256'),
+    -- without depending on which schema the extension was installed in.
+    NEW.this_hash := pg_catalog.sha256(NEW.prev_hash
+                            || public.event_log_canonical(NEW.pos, NEW.ts, NEW.event_type, NEW.actor_id, NEW.payload));
+    UPDATE public.event_log_head SET pos = NEW.pos, hash = NEW.this_hash WHERE id = 1;
     RETURN NEW;
 END $$;
+
+-- Only the owner may call it; the trigger still fires for every role that may
+-- INSERT, because PostgreSQL checks EXECUTE when the trigger is created, not
+-- each time it fires. No other role needs a grant.
+REVOKE EXECUTE ON FUNCTION event_log_chain() FROM PUBLIC;
 
 CREATE TRIGGER event_log_hash BEFORE INSERT ON event_log
     FOR EACH ROW EXECUTE FUNCTION event_log_chain();

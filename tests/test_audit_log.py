@@ -147,6 +147,15 @@ def _problems(conn: psycopg.Connection) -> list[tuple[int, str]]:
     return conn.execute("SELECT pos, problem FROM event_log_verify()").fetchall()
 
 
+def test_v2_definer_trigger_has_a_fixed_search_path_and_no_public_execute(v2: str) -> None:
+    with psycopg.connect(v2) as conn:
+        config, public_may_execute = conn.execute(
+            "SELECT proconfig, has_function_privilege('public', 'event_log_chain()', 'EXECUTE') "
+            "FROM pg_proc WHERE oid = 'event_log_chain()'::regprocedure").fetchone()
+    assert config == ["search_path=pg_catalog, pg_temp"]
+    assert public_may_execute is False
+
+
 def test_v2_chain_verifies_clean(v2: str) -> None:
     with psycopg.connect(v2, autocommit=True) as conn:
         for i in range(5):
